@@ -167,7 +167,7 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:2px solid var
   <div class="card">
     <label style="font-size:14px">相棒の名前</label>
     <input type="text" id="botName" maxlength="10" value="ダイスケ">
-    <label style="font-size:14px;margin-top:10px;display:block">相棒のセリフ（吹き出し）</label>
+    <label style="font-size:14px;margin-top:10px;display:block">セリフ・吹き出し（オフで全部消えます）</label>
     <div class="tabs" style="margin-top:4px"><button id="talkOn" class="on">オン</button><button id="talkOff">オフ</button></div>
     <div id="talkMsg" class="msg"></div>
   </div>
@@ -275,7 +275,7 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:2px solid var
 <!-- 一時停止 -->
 <div class="overlay" id="ovPause"><div class="modal">
   <h3>一時停止中</h3>
-  <div id="pTalkBox"><div style="font-size:14px;margin-bottom:4px">相棒のセリフ</div>
+  <div id="pTalkBox"><div style="font-size:14px;margin-bottom:4px">セリフ・吹き出し</div>
     <div class="tabs"><button id="pTalkOn" class="on">オン</button><button id="pTalkOff">オフ</button></div>
     <div id="pTalkMsg" class="msg"></div></div>
   <button class="btn" id="bResume">再開</button>
@@ -590,7 +590,7 @@ function popText(x,y,text,c,size=13){
   G.texts.push({x:Math.min(W-40,Math.max(40,x+(Math.random()-0.5)*24)),y:y-Math.random()*10,text,c,size,t:0.9,life:0.9});
   if(G.texts.length>24)G.texts.shift();
 }
-function note(text){if(!G)return;G.bubble=text;G.bubbleT=2.6;G.lastBubble=G.time;}
+function note(text){if(!G||!talkOn)return;G.bubble=text;G.bubbleT=2.6;G.lastBubble=G.time;} // セリフ・吹き出しオフのときは案内の吹き出しも出さない（ランク戦も同じ）
 function say(text,prio=1){
   if(!G||G.pvp||!talkOn)return; // ランク戦・セリフオフのときは相棒のセリフは出さない
   if(prio<2 && G.time-G.lastBubble<4)return;
@@ -1229,7 +1229,7 @@ function draw(){
     ctx.fillText(nxt%10===0?'ボス ウェーブ '+nxt:'ウェーブ '+nxt,W/2,366);
   }
   // 吹き出し
-  if(G.bubble&&G.bubbleT>0){
+  if(talkOn&&G.bubble&&G.bubbleT>0){
     ctx.globalAlpha=Math.min(1,G.bubbleT*2);ctx.font='bold 13px sans-serif';
     const tw=Math.min(300,ctx.measureText(G.bubble).width+24);
     const bx=W/2-tw/2,by=284;
@@ -1409,7 +1409,7 @@ cv.addEventListener('pointercancel',()=>{if(G){G.drag=null;G.hold=null;}});
 
 // ====== 一時停止 ======
 function pause(){if(!G||G.over)return;G.paused=true;G.drag=null;G.hold=null;
-  document.getElementById('pTalkBox').style.display=G.pvp?'none':'';msg('pTalkMsg','');renderTalk();
+  document.getElementById('pTalkBox').style.display='';msg('pTalkMsg','');renderTalk();
   document.getElementById('bQuit').textContent=G.pvp?'降参する（負けになります）':'試合をやめる';
   show('ovPause',true);}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
@@ -1531,7 +1531,7 @@ function startMatch(msgId,btnId,onReady){
   Cloud().startMatch({deckMe:decks.me.slice(),deckBot:decks.bot.slice(),botName,stage:st}).then(({profile:p,result:r})=>{
     setProfile(p);btn.disabled=false;msg(msgId,'');
     onReady();newGame(st);G.matchId=r.id;last=performance.now();
-    if(r.left){if(talkOn)say('前回の試合の報酬 +'+r.left.gold+'G も受け取ったよ！',3);else note('前回の試合の報酬 +'+r.left.gold+'G を受け取りました');}
+    if(r.left){if(talkOn)say('前回の試合の報酬 +'+r.left.gold+'G も受け取ったよ！',3);else popText(W/2,330,'前回の報酬 +'+r.left.gold+'G','#ffcc4d',15);}
   }).catch(e=>{
     btn.disabled=false;msg(msgId,'試合を始められませんでした\n'+errText(e),'ng');
   });
